@@ -9,7 +9,7 @@ to loop between markers 4 and 6, from anywhere in LUNA.
 <img src="addon/screenshot.png" width="320" alt="The Marker Window listing a session's markers">
 
 **[Download the latest release](https://github.com/ahlstromaudio/luna-marker-window/releases/latest)**
-(`Marker Window.lunaaddon`; double-click it with LUNA 3.1.2 or later running).
+(the `.lunaaddon` file; double-click it with LUNA 3.1.2 or later running).
 
 ## Features
 
