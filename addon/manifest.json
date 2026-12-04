@@ -2,7 +2,7 @@
     "package_name": "Marker Window",
     "id": "com.ahlstromaudio.marker-window",
     "title": "Marker Window",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "manufacturer": "Ahlstrom Audio",
     "description": "A floating marker list with Pro Tools-style numeric keypad marker recall: .4. locates to marker 4, Shift+.4..6. loops between markers.",
     "categories": [
