@@ -130,6 +130,21 @@ export function sectionAt<T extends MarkerPos>(markers: readonly T[], tick: numb
   return found;
 }
 
+/**
+ * The marker the previous / next buttons go to from the playhead at `tick`: the last one
+ * strictly before it, or the first one strictly after it, on the timeline.
+ */
+export function stepFrom<T extends MarkerPos>(markers: readonly T[], tick: number, direction: -1 | 1): T | undefined {
+  const ordered = timelineOrder(markers);
+  if (direction > 0) return ordered.find((m) => m.tick > tick);
+  let found: T | undefined;
+  for (const m of ordered) {
+    if (m.tick < tick) found = m;
+    else break;
+  }
+  return found;
+}
+
 /** Two maps hold the same numbers. */
 export function sameNumbers(a: NumberMap, b: NumberMap): boolean {
   const ka = Object.keys(a);

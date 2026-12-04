@@ -3,121 +3,285 @@
 <head>
   <meta charset="UTF-8">
   <title>Marker Window</title>
+  <!-- The LUNA look: the "List window with columns" pattern from UA's luna-ui-kit, top tools
+       variant. Every colour and size below comes from its tokens. LUNA draws the window frame
+       and title, so the page starts at the list body. -->
+  <link rel="stylesheet" href="styles/luna-list-tokens.css">
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #161616; --panel: #1f1f1f; --line: #2a2a2a; --text: #dcdcdc; --muted: #7d7d7d;
-      --accent: #f7c449; --current: rgba(247, 196, 73, 0.10); --selected: #2c3442; --error: #ff6b5e; --ok: #5fd38d;
-      --cols: 10px 30px minmax(0, 1fr) 58px 50px;
-    }
+    :root { color-scheme: dark; }
     * { box-sizing: border-box; }
     html, body { height: 100%; }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 12px -apple-system, "Helvetica Neue", Helvetica, sans-serif; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; overflow: hidden; }
-    button, select, input { font: inherit; color: var(--text); }
-    button { background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 5px; padding: 3px 8px; cursor: pointer; }
-    button:hover:not(:disabled) { background: #333; }
-    button:disabled { opacity: 0.4; cursor: default; }
-    button.on { background: var(--accent); border-color: var(--accent); color: #000; }
-    select { background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 5px; padding: 2px 4px; }
+    body {
+      margin: 0;
+      padding: var(--luna-list-size-content-inset);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--luna-list-color-window-chrome);
+      color: var(--luna-list-color-text-row);
+      font-family: var(--luna-list-font-family);
+      font-weight: var(--luna-list-font-weight);
+      font-size: var(--luna-list-font-size);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    /* Resets at zero specificity, so the control rules below win without. */
+    :where(button) { -webkit-appearance: none; appearance: none; margin: 0; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    :where(button:disabled) { opacity: 0.4; cursor: default; }
+    :where(input) { font: inherit; color: inherit; }
+    :focus { outline: none; }
+    :focus-visible { outline: var(--luna-list-size-stroke) solid var(--luna-list-footer-action-border); outline-offset: 1px; }
+    [hidden] { display: none !important; }
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    svg { display: block; flex: none; }
 
-    header { display: flex; align-items: center; gap: 6px; padding: 7px 8px; background: var(--panel); border-bottom: 1px solid var(--line); }
-    header .title { font-weight: 600; letter-spacing: 0.02em; }
-    #count { color: var(--muted); font-weight: 400; margin-left: 3px; }
-    #sequence { flex: 1; min-width: 0; text-align: center; font: 600 12px Menlo, monospace; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    header button { width: 26px; height: 24px; padding: 0; font-size: 14px; line-height: 1; }
+    .body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--luna-list-color-list-body);
+      border: var(--luna-list-size-stroke) solid var(--luna-list-color-border);
+      border-radius: var(--luna-list-size-radius);
+    }
 
-    .row { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 8px; padding: 0 8px; height: 26px; border-bottom: 1px solid #202020; cursor: pointer; }
-    .manual .row, .manual #colhead { grid-template-columns: 12px var(--cols); }
-    .row .handle { display: none; color: var(--muted); cursor: grab; font-size: 10px; letter-spacing: -2px; touch-action: none; }
-    .manual .row .handle { display: block; }
-    #colhead { display: grid; grid-template-columns: var(--cols); gap: 8px; padding: 4px 8px; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--line); }
-    #colhead .h-handle { display: none; }
-    .manual #colhead .h-handle { display: block; }
-    .row:hover { background: #1d1d1d; }
-    .row.current { background: var(--current); box-shadow: inset 2px 0 0 var(--accent); }
-    .row.selected { background: var(--selected); }
-    .row.current.selected { background: var(--selected); }
-    .row.dragging { opacity: 0.6; background: #262626; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-    .num { font: 600 12px Menlo, monospace; text-align: right; color: var(--accent); }
-    .manual .num { cursor: text; text-decoration: underline dotted #555; text-underline-offset: 3px; }
-    .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .bb, .ms, .h-bb, .h-ms { font: 11px Menlo, monospace; text-align: right; color: #aaa; }
-    .h-bb, .h-ms { font: inherit; }
-    .h-num { text-align: right; }
-    input.edit { width: 100%; background: #0e0e0e; border: 1px solid var(--accent); border-radius: 3px; padding: 1px 4px; user-select: text; -webkit-user-select: text; }
-    .num input.edit { text-align: right; padding: 1px 2px; }
+    /* ---- Top tools: one grid, so the rows line up. Only column 1 grows. ---- */
+    .tools {
+      flex: none;
+      display: grid;
+      grid-template-columns: minmax(var(--luna-list-tools-height), 1fr) var(--luna-list-tools-fixed-width) var(--luna-list-tools-fixed-width) var(--luna-list-tools-height);
+      grid-template-areas: "cluster cluster readout help" "search format numbering more";
+      gap: var(--luna-list-tools-gap);
+      padding: calc(var(--luna-list-tools-inset) - var(--luna-list-size-stroke)) calc(var(--luna-list-tools-inset) - var(--luna-list-size-stroke)) var(--luna-list-tools-header-gap);
+    }
+    .tools > * { height: var(--luna-list-tools-height); min-width: 0; }
+    .cluster { grid-area: cluster; }
+    .readout { grid-area: readout; }
+    #help { grid-area: help; }
+    .search { grid-area: search; }
+    #t-format { grid-area: format; }
+    #t-numbering { grid-area: numbering; }
+    #more { grid-area: more; }
+    /* Wide (the editor panel under the Timeline): one row. */
+    body.wide .tools {
+      grid-template-columns: minmax(var(--luna-list-tools-height), 1fr) var(--luna-list-tools-fixed-width) var(--luna-list-tools-height) minmax(var(--luna-list-tools-height), 1fr) var(--luna-list-tools-fixed-width) var(--luna-list-tools-fixed-width) var(--luna-list-tools-height);
+      grid-template-areas: "cluster readout help search format numbering more";
+    }
 
-    main { flex: 1; overflow-y: auto; overflow-x: hidden; }
-    .empty, #status:not(:empty) { padding: 18px 12px; color: var(--muted); text-align: center; }
+    /* The light cluster, the one primary control: its background draws the outline and both
+       dividers, so every line is one stroke wide at any zoom. */
+    .cluster {
+      display: grid;
+      grid-template-columns: calc(var(--luna-list-tools-height) - 2 * var(--luna-list-size-stroke)) minmax(0, 1fr) calc(var(--luna-list-tools-height) - 2 * var(--luna-list-size-stroke));
+      gap: var(--luna-list-size-stroke);
+      padding: var(--luna-list-size-stroke);
+      background: var(--luna-list-color-border);
+      border-radius: var(--luna-list-tools-radius);
+    }
+    .pbtn {
+      display: flex; align-items: center; justify-content: center;
+      gap: var(--luna-list-tools-label-gap);
+      min-width: 0; height: 100%; overflow: hidden; white-space: nowrap;
+      text-transform: uppercase;
+      background: var(--luna-list-tools-primary-fill);
+      color: var(--luna-list-tools-primary-text);
+    }
+    .pbtn.add { padding: 0 8px; }
+    .pbtn:first-child { border-radius: calc(var(--luna-list-tools-radius) - var(--luna-list-size-stroke)) 0 0 calc(var(--luna-list-tools-radius) - var(--luna-list-size-stroke)); }
+    .pbtn:last-child { border-radius: 0 calc(var(--luna-list-tools-radius) - var(--luna-list-size-stroke)) calc(var(--luna-list-tools-radius) - var(--luna-list-size-stroke)) 0; }
+    .pbtn:hover:not(:disabled) { background: var(--luna-list-tools-primary-fill-hover); }
+    .pbtn:disabled { opacity: 1; color: var(--luna-list-tools-primary-text-disabled); }
+    .pbtn:focus-visible { position: relative; z-index: 1; }
+    .pbtn svg { width: var(--luna-list-tools-arrow-glyph); height: var(--luna-list-tools-arrow-glyph); }
+    .pbtn.add svg { width: var(--luna-list-tools-plus-glyph); height: var(--luna-list-tools-plus-glyph); }
+    body.narrow .pbtn .label { display: none; }
+    body.narrow .pbtn.add { padding: 0; }
 
-    #settings { padding: 8px 10px; background: var(--panel); border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; }
-    #settings[hidden] { display: none; }
-    #settings h3 { grid-column: 1 / -1; margin: 0 0 2px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
-    #settings input[type=number] { width: 52px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 5px; padding: 2px 4px; }
+    .field {
+      background: var(--luna-list-tools-field);
+      border: var(--luna-list-size-stroke) solid var(--luna-list-color-border);
+      border-radius: var(--luna-list-tools-radius);
+    }
+    .readout { display: flex; align-items: center; justify-content: center; padding: 0 4px; overflow: hidden; white-space: nowrap; letter-spacing: 0.04em; color: var(--luna-list-color-current); }
+    .readout.sequence { color: var(--luna-list-color-text-row); }
+    .tbtn { display: inline-flex; align-items: center; justify-content: center; color: var(--luna-list-tools-text); }
+    .tbtn:hover:not(:disabled), .tbtn[aria-expanded="true"] { color: var(--luna-list-tools-text-hover); }
+    .tbtn svg { width: 16px; height: 4px; }
 
-    footer { padding: 6px 8px; background: var(--panel); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
-    footer .line { display: flex; align-items: center; gap: 6px; min-width: 0; }
-    #confirm { color: var(--text); }
-    #confirm[hidden] { display: none; }
-    #helper .led { width: 7px; height: 7px; border-radius: 50%; background: #555; flex: none; }
-    #helper.on .led { background: var(--ok); }
-    #helper.on { color: var(--text); }
-    #last { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
-    #last.error { color: var(--error); }
+    .toggle { display: grid; grid-template-columns: 1fr 1fr; padding: calc(var(--luna-list-tools-toggle-inset) - var(--luna-list-size-stroke)); }
+    .toggle button { min-width: 0; font-size: var(--luna-list-tools-toggle-font-size); border-radius: var(--luna-list-tools-toggle-radius); color: var(--luna-list-tools-text); text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+    .toggle button:hover:not(:disabled) { color: var(--luna-list-tools-text-hover); }
+    .toggle button[aria-pressed="true"] { background: var(--luna-list-tools-toggle-selected); }
+    .toggle button:focus-visible { outline-offset: -1px; }
 
-    #toast { position: fixed; left: 50%; bottom: 72px; transform: translate(-50%, 8px); background: #2b2b2b; border: 1px solid #444; border-radius: 6px; padding: 5px 10px; opacity: 0; transition: opacity 0.15s, transform 0.15s; pointer-events: none; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis; }
+    .search { position: relative; }
+    .search::before { content: ""; position: absolute; left: min(7px, calc((100% - 16px) / 2)); top: 5px; width: 16px; height: 16px; background: var(--luna-list-icon-search) center / contain no-repeat; pointer-events: none; }
+    .search input { width: 100%; height: 100%; padding: 0 8px 0 32px; border: 0; border-radius: inherit; background: transparent; color: var(--luna-list-color-text-row); outline: none; user-select: text; -webkit-user-select: text; }
+    .search input::-webkit-search-cancel-button { display: none; }
+    .search:focus-within { border-color: var(--luna-list-footer-action-border); }
+    /* Narrow window: while search has focus it takes the whole second row. */
+    body.compact:not(.wide) .tools.searching .search { grid-column: 1 / -1; }
+    body.compact:not(.wide) .tools.searching > .toggle, body.compact:not(.wide) .tools.searching > #more { display: none; }
+
+    /* ---- Panels between the tools and the column header (help, more, confirm). ---- */
+    .panel {
+      flex: none;
+      max-height: 60%;
+      overflow-y: auto;
+      margin: 0 calc(var(--luna-list-tools-inset) - var(--luna-list-size-stroke)) var(--luna-list-tools-header-gap);
+      padding: 8px;
+      border-radius: var(--luna-list-size-radius);
+      color: var(--luna-list-color-text-detail);
+      line-height: 18px;
+    }
+    .panel h3 { margin: 6px 0 4px; font-size: var(--luna-list-tools-toggle-font-size); text-transform: uppercase; letter-spacing: 0.06em; color: var(--luna-list-color-text-header); }
+    .panel h3:first-child { margin-top: 0; }
+    .panel p { margin: 0 0 6px; }
+    .keys { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+    .keys dt { color: var(--luna-list-color-text-row); white-space: nowrap; }
+    .keys dd { margin: 0; }
+    .setting { display: grid; grid-template-columns: minmax(0, 1fr) var(--luna-list-tools-fixed-width); align-items: center; gap: var(--luna-list-tools-gap) 8px; margin-bottom: var(--luna-list-tools-gap); color: var(--luna-list-footer-label); }
+    .setting > .toggle, .setting > input { height: var(--luna-list-tools-height); }
+    .setting input[type=number] { width: 100%; padding: 0 8px; text-align: center; color: var(--luna-list-color-text-row); user-select: text; -webkit-user-select: text; }
+    .setting input[type=number]:focus { border-color: var(--luna-list-footer-action-border); }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--luna-list-footer-action-gap-row) var(--luna-list-footer-action-gap-column); margin-top: var(--luna-list-footer-section-gap); }
+    .action {
+      height: var(--luna-list-footer-action-height);
+      padding: 0 10px;
+      background: var(--luna-list-footer-action);
+      border: var(--luna-list-size-stroke) solid var(--luna-list-footer-action-border);
+      border-radius: var(--luna-list-footer-action-radius);
+      color: var(--luna-list-color-text-row);
+    }
+    .status-line { display: flex; align-items: center; gap: 6px; margin-top: var(--luna-list-footer-section-gap); }
+    .led { width: 8px; height: 8px; border-radius: 50%; background: var(--luna-list-color-text-index); opacity: 0.5; flex: none; }
+    #helper.on .led { background: #5fd38d; opacity: 1; }
+    #helper.on { color: var(--luna-list-color-text-row); }
+
+    /* ---- Column header and rows: one grid, so labels line up with their cells. ---- */
+    .head, .row { display: grid; grid-template-columns: var(--luna-list-size-index-column) minmax(var(--luna-list-size-name-column-min), 1fr) var(--col-loc, 84px) var(--col-len, 64px); }
+    .head { flex: none; height: var(--luna-list-size-header-height); line-height: 25px; background: var(--luna-list-color-column-header); border-top: var(--luna-list-size-stroke) solid var(--luna-list-color-border); border-bottom: var(--luna-list-size-stroke) solid var(--luna-list-color-border); color: var(--luna-list-color-text-header); }
+    .head > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .head > span + span { border-left: var(--luna-list-size-stroke) solid var(--luna-list-color-border); padding-left: calc(var(--luna-list-size-cell-padding-left) - var(--luna-list-size-stroke)); }
+    .head .c-num { text-align: center; }
+    .head .c-name { padding-left: calc(var(--luna-list-size-name-inset) - var(--luna-list-size-stroke)); }
+    body.wide { --col-loc: 110px; --col-len: 90px; }
+
+    #rows { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+    .row { height: var(--luna-list-size-row-height); line-height: var(--luna-list-size-row-height); cursor: default; }
+    .row[aria-selected="true"] { background: var(--luna-list-color-selected-row); }
+    .row > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .row .c-num { text-align: center; color: var(--luna-list-color-text-index); }
+    body.manual .row .c-num { cursor: grab; }
+    body.manual .row .c-num:hover { color: var(--luna-list-color-text-row); }
+    .row .c-name { display: flex; align-items: center; gap: var(--luna-list-chip-gap); padding-left: var(--luna-list-chip-inset); }
+    .row .c-name .text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .chip { flex: none; box-sizing: content-box; width: var(--luna-list-chip-fill); height: var(--luna-list-chip-fill); border: var(--luna-list-size-stroke) solid var(--luna-list-color-border); border-radius: var(--luna-list-chip-radius); background: var(--luna-list-color-text-index); }
+    .row .c-loc, .row .c-len { padding: 0 var(--luna-list-size-cell-padding-right) 0 var(--luna-list-size-cell-padding-left); }
+    .row .c-len { color: var(--luna-list-color-text-detail); }
+    /* The marker the playhead is in: its location in the current-position amber. */
+    .row.current .c-loc { color: var(--luna-list-color-current); }
+    .row.dragging { background: var(--luna-list-color-column-header); }
+    input.edit {
+      width: 100%; height: 20px; padding: 0 4px;
+      background: var(--luna-list-tools-field);
+      border: var(--luna-list-size-stroke) solid var(--luna-list-footer-action-border);
+      border-radius: var(--luna-list-tools-toggle-radius);
+      color: var(--luna-list-color-text-row);
+      user-select: text; -webkit-user-select: text;
+    }
+    .c-num input.edit { text-align: center; padding: 0 1px; }
+    .c-num input.edit::-webkit-inner-spin-button { display: none; }
+    .empty { padding: 18px 12px; text-align: center; color: var(--luna-list-color-text-detail); line-height: 18px; }
+
+    /* ---- Notices: drawn like the column header, over the bottom of the list. ---- */
+    #toast {
+      position: fixed; left: 50%; bottom: 14px; transform: translate(-50%, 6px);
+      max-width: calc(100% - 28px); padding: 6px 10px;
+      background: var(--luna-list-color-column-header);
+      border: var(--luna-list-size-stroke) solid var(--luna-list-color-border);
+      border-radius: var(--luna-list-size-radius);
+      color: var(--luna-list-color-text-row);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      opacity: 0; transition: opacity 0.15s, transform 0.15s; pointer-events: none;
+    }
     #toast.show { opacity: 1; transform: translate(-50%, 0); }
-    #toast.error { border-color: var(--error); color: var(--error); }
-
-    /* As an editor panel under the Timeline: wide and short. */
-    body[data-target=editor] { --cols: 10px 30px minmax(0, 1fr) 80px 70px; }
-    body[data-target=editor] footer { flex-direction: row; justify-content: space-between; }
+    #toast.error { color: #ff8a80; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="title">Markers<span id="count"></span></div>
-    <div id="sequence" title="Keypad: .4. locate, Shift+.4. loop to next, Shift+.4..6. loop 4 to 6"></div>
-    <button id="add" title="Add a marker at the playhead">+</button>
-    <button id="delete" title="Delete the selected marker" disabled>−</button>
-    <button id="settings-btn" title="Settings">⚙</button>
-  </header>
-  <div id="colhead"><span class="h-handle"></span><span></span><span class="h-num">#</span><span>Name</span><span class="h-bb">Bar|Beat</span><span class="h-ms">Min:Sec</span></div>
-  <main>
-    <div id="status">Connecting…</div>
-    <div id="list"></div>
-  </main>
-  <section id="settings" hidden>
-    <h3>Locate</h3>
-    <label for="set-clear-loop">Clear loop on locate</label><input type="checkbox" id="set-clear-loop">
-    <label for="set-sync">While playing, jump</label>
-    <select id="set-sync"><option value="now">now</option><option value="next_bar">at next bar</option></select>
-    <label for="set-reveal">Scroll timeline to marker</label><input type="checkbox" id="set-reveal">
-    <h3>Loop</h3>
-    <label for="set-play-on-loop">Start playback on loop</label><input type="checkbox" id="set-play-on-loop">
-    <h3>Keypad and new sessions</h3>
-    <label for="set-timeout">Sequence timeout (seconds)</label><input type="number" id="set-timeout" min="0.5" max="30" step="0.5">
-    <label for="set-default-mode">Numbering for new sessions</label>
-    <select id="set-default-mode"><option value="timeline">Timeline order</option><option value="manual">Manual</option></select>
-  </section>
-  <footer>
-    <div class="line">
-      <select id="mode" title="How markers are numbered">
-        <option value="timeline">Timeline order</option>
-        <option value="manual">Manual numbers</option>
-      </select>
-      <button id="renumber" hidden title="Reset numbers to timeline order, staying in Manual">Renumber by timeline</button>
+  <div class="body">
+    <div class="tools" role="group" aria-label="Marker tools">
+      <div class="cluster" role="group" aria-label="Previous marker, add a marker, next marker">
+        <button type="button" class="pbtn" id="prev" aria-label="Previous marker" title="Previous marker"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.25 5 8.75 0.67v8.66z" fill="currentColor"/></svg></button>
+        <button type="button" class="pbtn add" id="add" aria-label="Add marker" title="Add a marker at the playhead"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="2" fill="none"/></svg><span class="label">Marker</span></button>
+        <button type="button" class="pbtn" id="next" aria-label="Next marker" title="Next marker"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M8.75 5 1.25 0.67v8.66z" fill="currentColor"/></svg></button>
+      </div>
+      <span class="readout field" id="readout" title="Playhead position. Shows the keypad sequence as you type it."><span class="vh">Playhead </span><span id="pos"></span></span>
+      <button type="button" class="tbtn field" id="help" aria-label="Keypad and shortcuts" aria-expanded="false" aria-controls="help-panel" title="Keypad and shortcuts">?</button>
+      <div class="search field"><input type="search" id="q" aria-label="Filter markers" autocomplete="off" spellcheck="false"></div>
+      <div class="toggle field" role="group" aria-label="Show positions as" id="t-format">
+        <button type="button" data-v="bars" aria-pressed="true" title="Bars and beats">Bars</button>
+        <button type="button" data-v="time" aria-pressed="false" title="Minutes and seconds">Time</button>
+      </div>
+      <div class="toggle field" role="group" aria-label="Marker numbering" id="t-numbering">
+        <button type="button" data-v="timeline" aria-pressed="true" title="Timeline order: 1, 2, 3… by position">Auto</button>
+        <button type="button" data-v="manual" aria-pressed="false" title="Manual: your own numbers. Drag a number to reorder, double-click it to change it">Man</button>
+      </div>
+      <button type="button" class="tbtn field" id="more" aria-label="Settings" aria-expanded="false" aria-controls="more-panel" title="Settings"><svg viewBox="0 0 16 4" aria-hidden="true"><circle cx="2" cy="2" r="2" fill="currentColor"/><circle cx="8" cy="2" r="2" fill="currentColor"/><circle cx="14" cy="2" r="2" fill="currentColor"/></svg></button>
     </div>
-    <div class="line" id="confirm" hidden>
-      Discard the manual numbers? <button id="confirm-yes">Discard</button><button id="confirm-no">Keep</button>
+
+    <div class="panel field" id="confirm-panel" role="alertdialog" aria-labelledby="confirm-text" hidden>
+      <p id="confirm-text">Go back to timeline order? Your manual numbers will be discarded.</p>
+      <div class="actions"><button type="button" class="action" id="confirm-yes">Discard</button><button type="button" class="action" id="confirm-no">Keep</button></div>
     </div>
-    <div class="line">
-      <span id="helper" class="line"><span class="led"></span><span class="label"></span></span>
-      <span id="last"></span>
+
+    <div class="panel field" id="help-panel" hidden>
+      <h3>Numeric keypad</h3>
+      <dl class="keys">
+        <dt>. 4 .</dt><dd>Locate to marker 4</dd>
+        <dt>Shift . 4 .</dt><dd>Loop 4 to the next marker</dd>
+        <dt>Shift . 4 . . 6 .</dt><dd>Loop 4 to 6</dd>
+        <dt>Clear, Esc</dt><dd>Cancel</dd>
+      </dl>
+      <h3>In the list</h3>
+      <dl class="keys">
+        <dt>Click, Enter</dt><dd>Locate</dd>
+        <dt>Shift-click</dt><dd>Loop to the next marker; Shift-click a second row to loop between</dd>
+        <dt>Double-click</dt><dd>Rename</dd>
+        <dt>Delete</dt><dd>Delete the selected marker</dd>
+        <dt>Manual numbers</dt><dd>Drag a number to reorder (or Option-Up/Down), double-click it to change it</dd>
+      </dl>
     </div>
-  </footer>
-  <div id="toast"></div>
+
+    <div class="panel field" id="more-panel" hidden>
+      <h3>Locate</h3>
+      <div class="setting"><span id="l-clear-loop">Clear loop on locate</span>
+        <div class="toggle field" role="group" aria-labelledby="l-clear-loop" data-setting="clearLoopOnLocate"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
+      <div class="setting"><span id="l-sync">While playing, jump</span>
+        <div class="toggle field" role="group" aria-labelledby="l-sync" data-setting="sync"><button type="button" data-v="now">Now</button><button type="button" data-v="next_bar" title="At the next bar">Bar</button></div></div>
+      <div class="setting"><span id="l-reveal">Scroll timeline to marker</span>
+        <div class="toggle field" role="group" aria-labelledby="l-reveal" data-setting="reveal"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
+      <h3>Loop</h3>
+      <div class="setting"><span id="l-play-on-loop">Start playback on loop</span>
+        <div class="toggle field" role="group" aria-labelledby="l-play-on-loop" data-setting="playOnLoop"><button type="button" data-v="false">Off</button><button type="button" data-v="true">On</button></div></div>
+      <h3>Keypad and new sessions</h3>
+      <div class="setting"><label for="set-timeout">Sequence timeout (seconds)</label><input type="number" class="field" id="set-timeout" min="0.5" max="30" step="0.5"></div>
+      <div class="setting"><span id="l-default-mode">Numbering for new sessions</span>
+        <div class="toggle field" role="group" aria-labelledby="l-default-mode" data-setting="defaultMode"><button type="button" data-v="timeline" title="Timeline order">Auto</button><button type="button" data-v="manual" title="Manual numbers">Man</button></div></div>
+      <div class="actions">
+        <button type="button" class="action" id="renumber" title="Reset the numbers to timeline order, staying in Manual">Renumber by timeline</button>
+        <button type="button" class="action" id="delete" disabled>Delete selected marker</button>
+      </div>
+      <div class="status-line" id="helper"><span class="led"></span><span class="label"></span></div>
+      <div class="status-line" id="last-line" hidden>Last: <span id="last"></span></div>
+    </div>
+
+    <div class="head" aria-hidden="true"><span class="c-num">#</span><span class="c-name">Name</span><span>Location</span><span>Length</span></div>
+    <div id="rows" role="listbox" tabindex="0" aria-label="Markers"></div>
+  </div>
+  <div id="toast" role="status"></div>
   <script src="vendor/luna.global.js"></script>
   <!-- The bundle npm run build writes from src/: one classic script, never a module script. -->
   <script src="dist/main.js"></script>

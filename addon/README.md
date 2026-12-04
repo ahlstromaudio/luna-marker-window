@@ -9,11 +9,21 @@ Spec: `../luna-marker-window-spec.md`. Keypad anywhere in LUNA: `../helper/`.
 Open it from **Add Ons > Windows > Marker Window** (it can also move to the editor panel under
 the Timeline with the host switch in its header). It opens with each session it was open in.
 
+The window uses the LUNA look from UA's [luna-ui-kit](https://github.com/uaudio-labs/luna-ui-kit):
+its "List window with columns" pattern, with the top tools.
+
+- **Top tools:** ◀ / **+ MARKER** / ▶ go to the previous marker, add one at the playhead,
+  and go to the next. The amber readout is the playhead, and shows a keypad sequence while
+  you type it. **?** lists the keys. Search filters by name or number. **BARS / TIME** picks
+  how positions show. **AUTO / MAN** is the numbering mode. **•••** opens the settings, the
+  keypad helper status and the last command.
 - **Click** a row: locate to that marker. **Shift-click**: loop from it to the next marker.
   **Shift-click a second row** while still holding Shift: loop between the two.
-- **Double-click a name** to rename the marker. **+** adds a marker at the playhead, **−**
-  deletes the selected one, **⚙** opens the settings.
-- The row the playhead is in is highlighted, and the list follows every change made in LUNA.
+- **Keys in the list:** arrows, Home and End select; Enter locates (Shift-Enter loops to the
+  next marker); Delete deletes the selected marker.
+- **Double-click a name** to rename the marker.
+- The marker the playhead is in shows its location in amber, and the list follows every
+  change made in LUNA. Length is the distance to the next marker.
 - **Keypad**, while the window has focus: `.4.` locates to marker 4; hold Shift, `.4.`,
   release: loop 4 to the next marker; hold Shift, `.4..6.`, release: loop 4 to 6;
   Clear/Esc cancels. With the Hammerspoon helper (`../helper/README.md`) the same keys work
@@ -21,14 +31,15 @@ the Timeline with the host switch in its header). It opens with each session it 
 
 ### Numbering
 
-The footer picks the mode, stored per session:
+**AUTO / MAN** in the top tools picks the mode, stored per session:
 
 - **Timeline order** (default): 1, 2, 3… by position. Adding a marker before others
   renumbers the rest.
 - **Manual numbers**: switching freezes the current numbers. New markers get the lowest
-  unused number. Drag a row by its handle to reorder, or click a number and type a new one
-  (a taken number swaps). **Renumber by timeline** resets the order without leaving Manual.
-  Going back to Timeline order asks before discarding the manual numbers.
+  unused number. Drag a row by its number to reorder (or select it and press Option-Up or
+  Option-Down), or double-click a number and type a new one (a taken number swaps).
+  **Renumber by timeline** (in •••) resets the order without leaving Manual. Going back to
+  Timeline order asks before discarding the manual numbers.
 
 "Next marker" for a loop is always the next one on the timeline. From the last marker, the
 loop runs to the end of the session's last clip.
@@ -43,6 +54,7 @@ loop runs to the end of the session's last clip.
 | Start playback on loop | off | Play after setting a loop while stopped. |
 | Sequence timeout | 3 s | Keypad sequences in the window. The helper has its own `timeout`. |
 | Numbering for new sessions | Timeline order | |
+| Bars / Time | Bars | How positions and lengths show. |
 
 ## Building
 
@@ -72,6 +84,7 @@ plugin's installed copy. If the plugin updates to a new version, update that pat
 | `src/storage.ts` | Per-session numbering in `session.storage`, defaults in `luna.preferences`. |
 | `src/controller.ts` | One session's state, no DOM: what the tests drive. |
 | `src/ui/` | Marker list, focused-window keypad, formatting. `src/main.ts` wires the page. |
+| `styles/` | `luna-list-tokens.css` from UA's luna-ui-kit (Apache 2.0, licence and notice beside it): the LUNA look's colours and sizes. |
 | `tests/vectors.ts` | The spec's key-sequence test vectors, shared by both parsers. |
 
 ## Manifest notes

@@ -15,12 +15,15 @@ export interface Settings extends TransportSettings {
   defaultMode: NumberingMode;
   /** Keypad sequence timeout in the window, milliseconds. */
   timeoutMs: number;
+  /** How the list and the playhead readout show positions. */
+  format: 'bars' | 'time';
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   ...DEFAULT_TRANSPORT_SETTINGS,
   defaultMode: 'timeline',
   timeoutMs: 3000,
+  format: 'bars',
 };
 
 /** Fill in defaults for anything missing or of the wrong type. */
@@ -30,6 +33,7 @@ export function normaliseSettings(raw: unknown): Settings {
   return {
     defaultMode: r.defaultMode === 'manual' ? 'manual' : 'timeline',
     timeoutMs: typeof r.timeoutMs === 'number' && r.timeoutMs >= 500 && r.timeoutMs <= 30000 ? r.timeoutMs : DEFAULT_SETTINGS.timeoutMs,
+    format: r.format === 'time' ? 'time' : 'bars',
     clearLoopOnLocate: bool(r.clearLoopOnLocate, DEFAULT_SETTINGS.clearLoopOnLocate),
     sync: r.sync === 'next_bar' ? 'next_bar' : 'now',
     reveal: bool(r.reveal, DEFAULT_SETTINGS.reveal),

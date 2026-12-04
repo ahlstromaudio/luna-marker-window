@@ -13,8 +13,11 @@ to loop between markers 4 and 6, from anywhere in LUNA.
 
 ## Features
 
-- **Marker list** with colour, number, name, bar|beat and time. It follows every change
-  made in LUNA live and highlights the section the playhead is in.
+- **Marker list** in LUNA's own look, built on UA's
+  [luna-ui-kit](https://github.com/uaudio-labs/luna-ui-kit) list-window pattern: colour,
+  number, name, location (bars or time) and section length. It follows every change made in
+  LUNA live and marks the section the playhead is in.
+- **Previous / + Marker / Next** tools, a playhead readout, and search by name or number.
 - **Click to locate, Shift-click to loop** a section, or Shift-click two rows to loop
   between them. Double-click to rename; add and delete from the header.
 - **Keypad recall**, Pro Tools style:
@@ -82,7 +85,7 @@ differs. Then, in `addon/`:
 
 ```bash
 npm install
-npm test          # 87 tests: both parsers, numbering, SysEx, transport on LUNA's mock engine
+npm test          # 94 tests: both parsers, numbering, SysEx, transport on LUNA's mock engine
 npm run build
 npm run pack      # writes the .lunaaddon
 ```
@@ -92,5 +95,6 @@ Tested live on LUNA 3.1.2 with Hammerspoon 1.1.1 on macOS; the checklist is in
 
 ## License
 
-MIT, see [LICENSE](LICENSE). `addon/vendor/luna.global.js` is the LUNA builder SDK runtime,
-© Universal Audio, Inc., under the Apache License 2.0 (license and notice alongside it).
+MIT, see [LICENSE](LICENSE). Two files are Universal Audio's, under the Apache License 2.0
+(license and notice alongside each): `addon/vendor/luna.global.js`, the LUNA builder SDK
+runtime, and `addon/styles/luna-list-tokens.css`, the LUNA look from luna-ui-kit.
