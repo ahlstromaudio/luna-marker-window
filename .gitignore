@@ -1,0 +1,6 @@
+node_modules/
+*.lunaaddon
+*.zip
+*.map
+.DS_Store
+.claude/settings.local.json

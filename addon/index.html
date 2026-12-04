@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Marker Window</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #161616; --panel: #1f1f1f; --line: #2a2a2a; --text: #dcdcdc; --muted: #7d7d7d;
+      --accent: #f7c449; --current: rgba(247, 196, 73, 0.10); --selected: #2c3442; --error: #ff6b5e; --ok: #5fd38d;
+      --cols: 10px 30px minmax(0, 1fr) 58px 50px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 12px -apple-system, "Helvetica Neue", Helvetica, sans-serif; display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; overflow: hidden; }
+    button, select, input { font: inherit; color: var(--text); }
+    button { background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 5px; padding: 3px 8px; cursor: pointer; }
+    button:hover:not(:disabled) { background: #333; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button.on { background: var(--accent); border-color: var(--accent); color: #000; }
+    select { background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 5px; padding: 2px 4px; }
+
+    header { display: flex; align-items: center; gap: 6px; padding: 7px 8px; background: var(--panel); border-bottom: 1px solid var(--line); }
+    header .title { font-weight: 600; letter-spacing: 0.02em; }
+    #count { color: var(--muted); font-weight: 400; margin-left: 3px; }
+    #sequence { flex: 1; min-width: 0; text-align: center; font: 600 12px Menlo, monospace; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    header button { width: 26px; height: 24px; padding: 0; font-size: 14px; line-height: 1; }
+
+    .row { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 8px; padding: 0 8px; height: 26px; border-bottom: 1px solid #202020; cursor: pointer; }
+    .manual .row, .manual #colhead { grid-template-columns: 12px var(--cols); }
+    .row .handle { display: none; color: var(--muted); cursor: grab; font-size: 10px; letter-spacing: -2px; touch-action: none; }
+    .manual .row .handle { display: block; }
+    #colhead { display: grid; grid-template-columns: var(--cols); gap: 8px; padding: 4px 8px; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--line); }
+    #colhead .h-handle { display: none; }
+    .manual #colhead .h-handle { display: block; }
+    .row:hover { background: #1d1d1d; }
+    .row.current { background: var(--current); box-shadow: inset 2px 0 0 var(--accent); }
+    .row.selected { background: var(--selected); }
+    .row.current.selected { background: var(--selected); }
+    .row.dragging { opacity: 0.6; background: #262626; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .num { font: 600 12px Menlo, monospace; text-align: right; color: var(--accent); }
+    .manual .num { cursor: text; text-decoration: underline dotted #555; text-underline-offset: 3px; }
+    .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bb, .ms, .h-bb, .h-ms { font: 11px Menlo, monospace; text-align: right; color: #aaa; }
+    .h-bb, .h-ms { font: inherit; }
+    .h-num { text-align: right; }
+    input.edit { width: 100%; background: #0e0e0e; border: 1px solid var(--accent); border-radius: 3px; padding: 1px 4px; user-select: text; -webkit-user-select: text; }
+    .num input.edit { text-align: right; padding: 1px 2px; }
+
+    main { flex: 1; overflow-y: auto; overflow-x: hidden; }
+    .empty, #status:not(:empty) { padding: 18px 12px; color: var(--muted); text-align: center; }
+
+    #settings { padding: 8px 10px; background: var(--panel); border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; }
+    #settings[hidden] { display: none; }
+    #settings h3 { grid-column: 1 / -1; margin: 0 0 2px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+    #settings input[type=number] { width: 52px; background: #2a2a2a; border: 1px solid #3a3a3a; border-radius: 5px; padding: 2px 4px; }
+
+    footer { padding: 6px 8px; background: var(--panel); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+    footer .line { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    #confirm { color: var(--text); }
+    #confirm[hidden] { display: none; }
+    #helper .led { width: 7px; height: 7px; border-radius: 50%; background: #555; flex: none; }
+    #helper.on .led { background: var(--ok); }
+    #helper.on { color: var(--text); }
+    #last { margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    #last.error { color: var(--error); }
+
+    #toast { position: fixed; left: 50%; bottom: 72px; transform: translate(-50%, 8px); background: #2b2b2b; border: 1px solid #444; border-radius: 6px; padding: 5px 10px; opacity: 0; transition: opacity 0.15s, transform 0.15s; pointer-events: none; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis; }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    #toast.error { border-color: var(--error); color: var(--error); }
+
+    /* As an editor panel under the Timeline: wide and short. */
+    body[data-target=editor] { --cols: 10px 30px minmax(0, 1fr) 80px 70px; }
+    body[data-target=editor] footer { flex-direction: row; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">Markers<span id="count"></span></div>
+    <div id="sequence" title="Keypad: .4. locate, Shift+.4. loop to next, Shift+.4..6. loop 4 to 6"></div>
+    <button id="add" title="Add a marker at the playhead">+</button>
+    <button id="delete" title="Delete the selected marker" disabled>−</button>
+    <button id="settings-btn" title="Settings">⚙</button>
+  </header>
+  <div id="colhead"><span class="h-handle"></span><span></span><span class="h-num">#</span><span>Name</span><span class="h-bb">Bar|Beat</span><span class="h-ms">Min:Sec</span></div>
+  <main>
+    <div id="status">Connecting…</div>
+    <div id="list"></div>
+  </main>
+  <section id="settings" hidden>
+    <h3>Locate</h3>
+    <label for="set-clear-loop">Clear loop on locate</label><input type="checkbox" id="set-clear-loop">
+    <label for="set-sync">While playing, jump</label>
+    <select id="set-sync"><option value="now">now</option><option value="next_bar">at next bar</option></select>
+    <label for="set-reveal">Scroll timeline to marker</label><input type="checkbox" id="set-reveal">
+    <h3>Loop</h3>
+    <label for="set-play-on-loop">Start playback on loop</label><input type="checkbox" id="set-play-on-loop">
+    <h3>Keypad and new sessions</h3>
+    <label for="set-timeout">Sequence timeout (seconds)</label><input type="number" id="set-timeout" min="0.5" max="30" step="0.5">
+    <label for="set-default-mode">Numbering for new sessions</label>
+    <select id="set-default-mode"><option value="timeline">Timeline order</option><option value="manual">Manual</option></select>
+  </section>
+  <footer>
+    <div class="line">
+      <select id="mode" title="How markers are numbered">
+        <option value="timeline">Timeline order</option>
+        <option value="manual">Manual numbers</option>
+      </select>
+      <button id="renumber" hidden title="Reset numbers to timeline order, staying in Manual">Renumber by timeline</button>
+    </div>
+    <div class="line" id="confirm" hidden>
+      Discard the manual numbers? <button id="confirm-yes">Discard</button><button id="confirm-no">Keep</button>
+    </div>
+    <div class="line">
+      <span id="helper" class="line"><span class="led"></span><span class="label"></span></span>
+      <span id="last"></span>
+    </div>
+  </footer>
+  <div id="toast"></div>
+  <script src="vendor/luna.global.js"></script>
+  <!-- The bundle npm run build writes from src/: one classic script, never a module script. -->
+  <script src="dist/main.js"></script>
+</body>
+</html>

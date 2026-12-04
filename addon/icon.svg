@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#262626"/>
+      <stop offset="1" stop-color="#121212"/>
+    </linearGradient>
+  </defs>
+  <!-- Tile -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bg)"/>
+  <rect x="17" y="17" width="478" height="478" rx="107" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2"/>
+
+  <!-- Marker list: three rows, the middle one is the playhead's section -->
+  <g font-family="Menlo, monospace" font-weight="700" font-size="44">
+    <!-- row 1 -->
+    <rect x="104" y="138" width="22" height="22" rx="6" fill="#5fa8f5"/>
+    <text x="148" y="164" fill="#7d7d7d">1</text>
+    <rect x="200" y="140" width="208" height="18" rx="9" fill="#3a3a3a"/>
+
+    <!-- row 2 (current) -->
+    <rect x="72" y="214" width="368" height="84" rx="18" fill="#f7c449" fill-opacity="0.13"/>
+    <rect x="72" y="214" width="10" height="84" rx="5" fill="#f7c449"/>
+    <rect x="104" y="245" width="22" height="22" rx="6" fill="#f7c449"/>
+    <text x="148" y="271" fill="#f7c449">2</text>
+    <rect x="200" y="247" width="176" height="18" rx="9" fill="#dcdcdc"/>
+
+    <!-- row 3 -->
+    <rect x="104" y="352" width="22" height="22" rx="6" fill="#5fd38d"/>
+    <text x="148" y="378" fill="#7d7d7d">3</text>
+    <rect x="200" y="354" width="144" height="18" rx="9" fill="#3a3a3a"/>
+  </g>
+</svg>

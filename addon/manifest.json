@@ -1,0 +1,33 @@
+{
+    "package_name": "Marker Window",
+    "id": "com.ahlstromaudio.marker-window",
+    "title": "Marker Window",
+    "version": "0.1.0",
+    "manufacturer": "Ahlstrom Audio",
+    "description": "A floating marker list with Pro Tools-style numeric keypad marker recall: .4. locates to marker 4, Shift+.4..6. loops between markers.",
+    "categories": [
+        "Workflow",
+        "Control"
+    ],
+    "sdk_version": "3.1.2",
+    "min_luna_version": "3.1.2",
+    "engines": [
+        "luna"
+    ],
+    "html": "index.html",
+    "target": "window",
+    "targets": [
+        "window",
+        "editor"
+    ],
+    "floating": true,
+    "show_with_session": true,
+    "unload_on_close": false,
+    "width": 320,
+    "height": 480,
+    "run_hidden": true,
+    "min_width": 260,
+    "min_height": 240,
+    "icon": "icon.png",
+    "screenshot": "screenshot.png"
+}
